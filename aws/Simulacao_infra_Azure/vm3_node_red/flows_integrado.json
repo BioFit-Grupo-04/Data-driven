@@ -1,15 +1,15 @@
 [
     {
-        "id": "f6f2187d.f17ca8",
+        "id": "e25e69080dcae190",
         "type": "tab",
         "label": "Flow 1",
         "disabled": false,
         "info": ""
     },
     {
-        "id": "3cc11d24.ff01a2",
+        "id": "d1bd0ca7d2949a4f",
         "type": "comment",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "WARNING: please check you have started this container with a volume that is mounted to /data\\n otherwise any flow changes are lost when you redeploy or upgrade the container\\n (e.g. upgrade to a more recent node-red docker image).\\n  If you are using named volumes you can ignore this warning.\\n Double click or see info side panel to learn how to start Node-RED in Docker to save your work",
         "info": "\nTo start docker with a bind mount volume (-v option), for example:\n\n```\ndocker run -it -p 1880:1880 -v /home/user/node_red_data:/data --name mynodered nodered/node-red\n```\n\nwhere `/home/user/node_red_data` is a directory on your host machine where you want to store your flows.\n\nIf you do not do this then you can experiment and redploy flows, but if you restart or upgrade the container the flows will be disconnected and lost. \n\nThey will still exist in a hidden data volume, which can be recovered using standard docker techniques, but that is much more complex than just starting with a named volume as described above.",
         "x": 350,
@@ -17,30 +17,30 @@
         "wires": []
     },
     {
-        "id": "bd9b6a64ba56d5e2",
+        "id": "b78be67407296ead",
         "type": "mqtt in",
-        "z": "f6f2187d.f17ca8",
-        "name": "",
-        "topic": "#",
-        "qos": "2",
+        "z": "e25e69080dcae190",
+        "name": "Telemetria Academia",
+        "topic": "academia/#",
+        "qos": "0",
         "datatype": "json",
-        "broker": "57723b6f8cb87660",
+        "broker": "3494761a099abb65",
         "nl": false,
         "rap": true,
         "rh": 0,
         "inputs": 0,
-        "x": 150,
+        "x": 190,
         "y": 260,
         "wires": [
             [
-                "8ce87360628b6db8"
+                "6f45117807dff7ef"
             ]
         ]
     },
     {
-        "id": "8ce87360628b6db8",
+        "id": "6f45117807dff7ef",
         "type": "debug",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "debug 1",
         "active": true,
         "tosidebar": true,
@@ -55,9 +55,9 @@
         "wires": []
     },
     {
-        "id": "92580581437b7df6",
+        "id": "2e8978787364f58f",
         "type": "switch",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "switch",
         "property": "payload.leitura.temperatura",
         "propertyType": "msg",
@@ -75,35 +75,14 @@
         "y": 360,
         "wires": [
             [
-                "271cd6dfd027deeb"
+                "307b9828b9d0585e"
             ]
         ]
     },
     {
-        "id": "dc372944603ad48c",
-        "type": "mqtt in",
-        "z": "f6f2187d.f17ca8",
-        "name": "",
-        "topic": "#",
-        "qos": "2",
-        "datatype": "json",
-        "broker": "57723b6f8cb87660",
-        "nl": false,
-        "rap": true,
-        "rh": 0,
-        "inputs": 0,
-        "x": 150,
-        "y": 360,
-        "wires": [
-            [
-                "92580581437b7df6"
-            ]
-        ]
-    },
-    {
-        "id": "271cd6dfd027deeb",
+        "id": "307b9828b9d0585e",
         "type": "debug",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "debug 2",
         "active": true,
         "tosidebar": true,
@@ -118,30 +97,9 @@
         "wires": []
     },
     {
-        "id": "930d4f1f6c4a0d68",
-        "type": "mqtt in",
-        "z": "f6f2187d.f17ca8",
-        "name": "",
-        "topic": "#",
-        "qos": "2",
-        "datatype": "json",
-        "broker": "57723b6f8cb87660",
-        "nl": false,
-        "rap": true,
-        "rh": 0,
-        "inputs": 0,
-        "x": 150,
-        "y": 440,
-        "wires": [
-            [
-                "fd94a38835a762d7"
-            ]
-        ]
-    },
-    {
-        "id": "e5e765f482d1f891",
+        "id": "081dd4ed360ebbd8",
         "type": "debug",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "debug 3",
         "active": true,
         "tosidebar": true,
@@ -156,9 +114,9 @@
         "wires": []
     },
     {
-        "id": "a4144833831e879a",
+        "id": "8f686acc2c21be6b",
         "type": "batch",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "",
         "mode": "count",
         "count": "15",
@@ -171,14 +129,14 @@
         "y": 440,
         "wires": [
             [
-                "e5e765f482d1f891"
+                "081dd4ed360ebbd8"
             ]
         ]
     },
     {
-        "id": "fd94a38835a762d7",
+        "id": "1ee024fe4509038b",
         "type": "switch",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "switch",
         "property": "payload.leitura.temperatura",
         "propertyType": "msg",
@@ -196,14 +154,14 @@
         "y": 440,
         "wires": [
             [
-                "a4144833831e879a"
+                "8f686acc2c21be6b"
             ]
         ]
     },
     {
-        "id": "4e96b7f74fa7055f",
+        "id": "a7b1f604bbae309a",
         "type": "function",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "function 1",
         "func": "// Recupera o array salvo na memória do nó, ou cria um novo\nlet msgs = context.get('msgs') || [];\n\n// Adiciona a nova medição\nmsgs.push(msg.payload.leitura.temperatura);\n\n// Ao atingir 15 medições, envia o lote e zera o contador\nif (msgs.length >= 15) {\n    context.set('msgs', []);\n    return { payload: msgs };\n}\n\n// Ainda não chegou a 15: guarda e não envia nada\ncontext.set('msgs', msgs);\nreturn null;",
         "outputs": 1,
@@ -216,35 +174,14 @@
         "y": 520,
         "wires": [
             [
-                "b1e1b46134343f49"
+                "59fa68030963acab"
             ]
         ]
     },
     {
-        "id": "36e2c97294e6e19f",
-        "type": "mqtt in",
-        "z": "f6f2187d.f17ca8",
-        "name": "",
-        "topic": "#",
-        "qos": "2",
-        "datatype": "json",
-        "broker": "57723b6f8cb87660",
-        "nl": false,
-        "rap": true,
-        "rh": 0,
-        "inputs": 0,
-        "x": 150,
-        "y": 520,
-        "wires": [
-            [
-                "8f3127913445bc14"
-            ]
-        ]
-    },
-    {
-        "id": "b1e1b46134343f49",
+        "id": "59fa68030963acab",
         "type": "debug",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "debug 4",
         "active": true,
         "tosidebar": true,
@@ -259,9 +196,9 @@
         "wires": []
     },
     {
-        "id": "8f3127913445bc14",
+        "id": "4625cb6891a0e421",
         "type": "switch",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "switch",
         "property": "payload.leitura.temperatura",
         "propertyType": "msg",
@@ -279,19 +216,19 @@
         "y": 520,
         "wires": [
             [
-                "4e96b7f74fa7055f"
+                "a7b1f604bbae309a"
             ]
         ]
     },
     {
-        "id": "4447b22576f93d53",
+        "id": "09162544b1bfd88d",
         "type": "mqtt in",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "",
         "topic": "#",
         "qos": "2",
         "datatype": "json",
-        "broker": "57723b6f8cb87660",
+        "broker": "3494761a099abb65",
         "nl": false,
         "rap": true,
         "rh": 0,
@@ -300,15 +237,15 @@
         "y": 1160,
         "wires": [
             [
-                "b07576f2a355c0db",
-                "ebae2b3562c89005"
+                "cebae9a4645edf8f",
+                "ae5d8872eacc89d5"
             ]
         ]
     },
     {
-        "id": "b07576f2a355c0db",
+        "id": "cebae9a4645edf8f",
         "type": "debug",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "#",
         "active": true,
         "tosidebar": true,
@@ -323,9 +260,9 @@
         "wires": []
     },
     {
-        "id": "ebae2b3562c89005",
+        "id": "ae5d8872eacc89d5",
         "type": "batch",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "",
         "mode": "count",
         "count": "15",
@@ -338,15 +275,15 @@
         "y": 1160,
         "wires": [
             [
-                "cbee526a81e84e6c",
-                "7db6f186da7c50b1"
+                "3670fec1b31a7cf8",
+                "7209b518f8e0a287"
             ]
         ]
     },
     {
-        "id": "cbee526a81e84e6c",
+        "id": "3670fec1b31a7cf8",
         "type": "join",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "Join.01",
         "mode": "auto",
         "build": "object",
@@ -368,15 +305,15 @@
         "y": 1160,
         "wires": [
             [
-                "3ad4f6122f165cab",
-                "5fe4fac4d9448271"
+                "c42a55f8701d3da3",
+                "51b514fae3fe3836"
             ]
         ]
     },
     {
-        "id": "3ad4f6122f165cab",
+        "id": "c42a55f8701d3da3",
         "type": "change",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "Definir msg.url",
         "rules": [
             {
@@ -396,15 +333,15 @@
         "y": 1160,
         "wires": [
             [
-                "496c5c1d1d821635",
-                "08efab1947582b77"
+                "d0137dbf214e5fbb",
+                "c74f9e3ebfb32310"
             ]
         ]
     },
     {
-        "id": "496c5c1d1d821635",
+        "id": "d0137dbf214e5fbb",
         "type": "http request",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "",
         "method": "PUT",
         "ret": "txt",
@@ -424,9 +361,9 @@
         ]
     },
     {
-        "id": "7db6f186da7c50b1",
+        "id": "7209b518f8e0a287",
         "type": "debug",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "lote",
         "active": true,
         "tosidebar": true,
@@ -441,9 +378,9 @@
         "wires": []
     },
     {
-        "id": "5fe4fac4d9448271",
+        "id": "51b514fae3fe3836",
         "type": "debug",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "join",
         "active": true,
         "tosidebar": true,
@@ -458,9 +395,9 @@
         "wires": []
     },
     {
-        "id": "08efab1947582b77",
+        "id": "c74f9e3ebfb32310",
         "type": "debug",
-        "z": "f6f2187d.f17ca8",
+        "z": "e25e69080dcae190",
         "name": "url",
         "active": true,
         "tosidebar": true,
@@ -475,10 +412,73 @@
         "wires": []
     },
     {
-        "id": "57723b6f8cb87660",
+        "id": "a568f01b8a2caf42",
+        "type": "mqtt in",
+        "z": "e25e69080dcae190",
+        "name": "Telemetria Academia",
+        "topic": "academia/#",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "3494761a099abb65",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 130,
+        "y": 360,
+        "wires": [
+            [
+                "2e8978787364f58f"
+            ]
+        ]
+    },
+    {
+        "id": "7f4e2abacf0d5028",
+        "type": "mqtt in",
+        "z": "e25e69080dcae190",
+        "name": "Telemetria Academia",
+        "topic": "academia/#",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "3494761a099abb65",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 130,
+        "y": 440,
+        "wires": [
+            [
+                "1ee024fe4509038b"
+            ]
+        ]
+    },
+    {
+        "id": "be84d3e88b8161c3",
+        "type": "mqtt in",
+        "z": "e25e69080dcae190",
+        "name": "Telemetria Academia",
+        "topic": "academia/#",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "3494761a099abb65",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 130,
+        "y": 520,
+        "wires": [
+            [
+                "4625cb6891a0e421"
+            ]
+        ]
+    },
+    {
+        "id": "3494761a099abb65",
         "type": "mqtt-broker",
         "name": "",
-        "broker": "10.0.0.4",
+        "broker": "10.0.0.24",
         "port": 1883,
         "clientid": "",
         "autoConnect": true,

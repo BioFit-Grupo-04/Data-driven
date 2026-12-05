@@ -260,67 +260,59 @@ Resources:
 
             cat <<'EOF' > telegraf/telegraf.conf
             [agent]
-            interval = "5s"
-            round_interval = true
-            metric_batch_size = 1000
-            metric_buffer_limit = 10000
-            collection_jitter = "0s"
-            flush_interval = "5s"
-            flush_jitter = "0s"
-            precision = "0s"
-            hostname = "iot-server"
-            omit_hostname = true
+              interval = "5s" # Tempo de intervalo na coleta das métricas
+              round_interval = true
+              metric_batch_size = 1000
+              metric_buffer_limit = 10000
+              collection_jitter = "0s"
+              flush_interval = "5s"
+              flush_jitter = "0s"
+              precision = "0s"
+              hostname = "iot-server"
+              omit_hostname = true
 
+            # ==========================================
+            # INPUT: Ingestão via Broker MQTT
+            # ==========================================
             [[inputs.mqtt_consumer]]
-            servers = ["tcp://10.0.0.4:1883"]
-            topics = ["sensores/#"]
-            data_format = "json_v2"
+              servers = ["tcp://10.0.0.4:1883"] # Confira se este é o mesmo IP do BROKER_IP no Python
 
-            [[inputs.mqtt_consumer.json_v2]]
-                measurement_name = "telemetria_iot"
-                timestamp_path = "timestamp"
-                timestamp_format = "unix"
+              topics = [
+                "academia/+/equipamentos/+/presenca",
+                "academia/+/alunos/+/anel",
+              ]
 
-                [[inputs.mqtt_consumer.json_v2.tag]]
-                path = "dispositivo.id"
-                rename = "dispositivo_id"
-                type = "string"
+              data_format = "json"
+              tag_keys = ["tipo", "sensor_status", "atividade"]
+              json_string_fields = ["sensor"]
+              json_time_key = "timestamp"
+              json_time_format = "2006-01-02T15:04:05Z07:00"
 
-                [[inputs.mqtt_consumer.json_v2.tag]]
-                path = "dispositivo.status"
-                rename = "status"
-                type = "string"
+              # Extrai measurement ("presenca") e tags direto do tópico dos equipamentos
+              [[inputs.mqtt_consumer.topic_parsing]]
+                topic = "academia/+/equipamentos/+/presenca"
+                measurement = "_/_/_/_/measurement"
+                tags = "_/unidade/_/equipamento_id/_"
 
-                [[inputs.mqtt_consumer.json_v2.tag]]
-                path = "localizacao.bloco"
-                rename = "bloco"
-                type = "string"
+              # Extrai measurement ("anel") e tags direto do tópico dos alunos
+              [[inputs.mqtt_consumer.topic_parsing]]
+                topic = "academia/+/alunos/+/anel"
+                measurement = "_/_/_/_/measurement"
+                tags = "_/unidade/_/aluno_id/_"
 
-                [[inputs.mqtt_consumer.json_v2.tag]]
-                path = "localizacao.sala"
-                rename = "sala"
-                type = "string"
-
-                [[inputs.mqtt_consumer.json_v2.field]]
-                path = "leitura.temperatura"
-                rename = "temperatura"
-                type = "float"
-
-                [[inputs.mqtt_consumer.json_v2.field]]
-                path = "leitura.umidade"
-                rename = "umidade"
-                type = "float"
-
-                [[inputs.mqtt_consumer.json_v2.field]]
-                path = "leitura.mensagem_id"
-                rename = "mensagem_id"
-                type = "int"
-
+            # ==========================================
+            # OUTPUT: Escrita Automática no InfluxDB v2
+            # ==========================================
             [[outputs.influxdb_v2]]
-            urls = ["http://influxdb:8086"]
-            token = "TokenSecretoEstaticoParaOTelegraf2026LabIoT"
-            organization = "faculdade"
-            bucket = "sensores"
+              urls = ["http://influxdb:8086"]
+
+              # Deve bater exatamente com o DOCKER_INFLUXDB_INIT_ADMIN_TOKEN do docker-compose
+              token = "TokenSecretoEstaticoParaOTelegraf2026LabIoT"
+
+              # Devem bater com a Organização e Bucket do docker-compose
+              organization = "faculdade"
+              bucket = "sensores"
+
             EOF
 
             cat <<'EOF' > nginx/default.conf
