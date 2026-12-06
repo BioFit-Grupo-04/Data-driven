@@ -7,8 +7,8 @@ from datetime import datetime, timezone, timedelta
 from paho.mqtt.enums import CallbackAPIVersion
 
 FUSO_BR = timezone(timedelta(hours=-3))
-def timestamp_atual():
-    return datetime.now(FUSO_BR).isoformat(timespec="seconds")
+def timestamp_atual(agora):
+    return agora.isoformat(timespec="seconds")
 
 # =====================================================================
 # CONFIGURAÇÃO DO BROKER (mantida do código original)
@@ -20,7 +20,18 @@ TOPICO_BASE = "academia"
 # =====================================================================
 # CONFIGURAÇÃO DA SIMULAÇÃO (ajuste aqui o volume e as probabilidades)
 # =====================================================================
-INTERVALO_CICLO = 3          # segundos entre cada ciclo de publicação
+INTERVALO_CICLO = 30          # segundos entre cada ciclo de publicação
+
+# =====================================================================
+# PARÂMETROS DE SIMULAÇÃO (ATENÇÃO: não mexer)
+# =====================================================================
+HORA_ABERTURA = 8
+HORA_FECHAMENTO = 20
+
+DIAS_SEMANA_POR_ALUNO = (2, 5)    # cada aluno treina de 2 a 5 dias fixos na semana
+EXERCICIOS_POR_TREINO = (3, 5)    # 1 treino diário tem de 3 a 5 exercícios
+DURACAO_EXERCICIO = (10, 20)      # 10 a 20 ciclos x 30s = 5 a 10 min por exercício
+DESCANSO_CICLOS = (1, 3)          # 1 a 3 ciclos (30s a 1m30s) entre um exercício e outro
 
 # Popularidade de cada unidade (0 a 1): define lotação e uso de equipamentos
 UNIDADES = {
@@ -53,18 +64,18 @@ ATIVIDADES = {
     "esteira": 0.80,
 }
 
-ALUNOS_MAX_POR_UNIDADE = 40      # alunos cadastrados na unidade mais popular
-DURACAO_TREINO = (100, 300)      # em ciclos (com 3 s => 5 a 15 min)
-PROB_INICIAR_TREINO = 0.05       # chance por ciclo de um aluno começar a treinar
-DURACAO_USO_EQUIP = (4, 12)      # ciclos que um equipamento fica em uso
-PROB_INICIO_USO = 0.30           # multiplicada pela popularidade do equipamento
+ALUNOS_MAX_POR_UNIDADE = 45      # alunos cadastrados na unidade mais popular
+# DURACAO_TREINO = (10, 30)      # em ciclos (com 3 s => 5 a 15 min)
+PROB_INICIAR_TREINO = 0.35       # chance por ciclo de um aluno começar a treinar
+DURACAO_USO_EQUIP = (2, 4)      # ciclos que um equipamento fica em uso
+PROB_INICIO_USO = 0.50           # multiplicada pela popularidade do equipamento
 
 # Anomalias (tudo em probabilidade por ciclo)
-PROB_ANOMALIA_ALUNO = 0.02       # pico de temperatura, BPM ou SpO2 baixo
-DURACAO_ANOMALIA = (2, 4)        # ciclos que o pico dura
-PROB_SENSOR_OFFLINE = 0.002      # queda do sensor de presença
-PROB_ANEL_OFFLINE = 0.002        # queda do anel
-DURACAO_OFFLINE = (10, 40)       # ciclos offline (anel usa a metade)
+PROB_ANOMALIA_ALUNO = 0.05       # pico de temperatura, BPM ou SpO2 baixo
+DURACAO_ANOMALIA = (1, 2)        # ciclos que o pico dura
+PROB_SENSOR_OFFLINE = 0.01      # queda do sensor de presença
+PROB_ANEL_OFFLINE = 0.01        # queda do anel
+DURACAO_OFFLINE = (2, 5)       # ciclos offline (anel usa a metade)
 
 
 # =====================================================================
@@ -91,11 +102,18 @@ def criar_equipamentos():
                 })
     return lista
 
+def academia_aberta(agora):
+    return HORA_ABERTURA <= agora.hour < HORA_FECHAMENTO
 
-def atualizar_equipamento(eq):
+def atualizar_equipamento(eq, agora):
     """Avança o estado de um equipamento em 1 ciclo e devolve o payload."""
-    # 1) Estado de uso (físico, continua mesmo com o sensor offline)
-    if eq["em_uso"]:
+    aberta = academia_aberta(agora)
+
+    # 1) Estado de uso (se fechou a academia, libera o equipamento)
+    if not aberta:
+        eq["em_uso"] = False
+        eq["ciclos_restantes"] = 0
+    elif eq["em_uso"]:
         eq["ciclos_restantes"] -= 1
         if eq["ciclos_restantes"] <= 0:
             eq["em_uso"] = False
@@ -103,10 +121,10 @@ def atualizar_equipamento(eq):
         eq["em_uso"] = True
         eq["ciclos_restantes"] = random.randint(*DURACAO_USO_EQUIP)
 
-    # 2) Distância caminha gradualmente até o alvo (aluno chegando/saindo)
+    # 2) Distância caminha gradualmente até o alvo
     alvo = eq["distancia_uso"] if eq["em_uso"] else eq["distancia_livre"]
     eq["distancia_atual"] += (alvo - eq["distancia_atual"]) * 0.6 + random.uniform(-1.5, 1.5)
-    eq["distancia_atual"] = max(2.0, min(400.0, eq["distancia_atual"]))  # faixa do HC-SR04
+    eq["distancia_atual"] = max(2.0, min(400.0, eq["distancia_atual"]))
 
     # 3) Queda do sensor
     if eq["offline_restante"] > 0:
@@ -115,7 +133,7 @@ def atualizar_equipamento(eq):
         eq["offline_restante"] = random.randint(*DURACAO_OFFLINE)
         print(f"  [FALHA] Sensor offline: {eq['equipamento_id']}")
 
-    # 4) Monta o payload (sem distância quando offline)
+    # 4) Monta o payload
     online = eq["offline_restante"] == 0
     payload = {
         "unidade": eq["unidade"],
@@ -123,12 +141,11 @@ def atualizar_equipamento(eq):
         "tipo": eq["tipo"],
         "sensor": "HC-SR04",
         "sensor_status": "online" if online else "offline",
-        "timestamp": timestamp_atual(),
+        "timestamp": timestamp_atual(agora),
     }
     if online:
         payload["distancia_cm"] = round(eq["distancia_atual"], 1)
     return payload
-
 
 # =====================================================================
 # ALUNOS (Smart Ring com PPG e NTC)
@@ -147,6 +164,10 @@ def criar_alunos():
                 "aluno_id": f"A{numero:04d}",
                 "anel_id": f"ring-{numero:04d}",
                 # Dados internos (NÃO são publicados, só servem para a simulação)
+                "dias_treino": set(random.sample(range(7), random.randint(*DIAS_SEMANA_POR_ALUNO))),  # 0=Seg ... 6=Dom
+                "ultimo_dia_treino": None,        # guarda a data (YYYY-MM-DD) do último treino
+                "exercicios_restantes": 0,        # quantos exercícios faltam no treino de hoje
+                "descanso_restante": 0,           # ciclos de pausa até começar o próximo exercício
                 "fc_max": 220 - idade,
                 "fc_repouso": random.randint(55, 80),
                 "treinando": False,
@@ -166,49 +187,73 @@ def criar_alunos():
             })
     return lista
 
-
-def iniciar_treino(a):
-    """Prepara o estado do aluno para começar um treino novo."""
-    a["treinando"] = True
-    a["duracao_total"] = random.randint(*DURACAO_TREINO)
+def iniciar_proximo_exercicio(a):
+    """Sorteia o próximo exercício (diferente do anterior) e zera os ciclos dele."""
+    opcoes = [atv for atv in ATIVIDADES if atv != a["atividade"]]
+    a["atividade"] = random.choice(opcoes)
+    a["duracao_total"] = random.randint(*DURACAO_EXERCICIO)
     a["ciclos_restantes"] = a["duracao_total"]
-    a["contador_treinos"] += 1
-    a["treino_id"] = a["numero"] * 1000 + a["contador_treinos"]  # único por aluno/treino
-    a["atividade"] = random.choice(list(ATIVIDADES))
     a["intensidade_base"] = ATIVIDADES[a["atividade"]] + random.uniform(-0.1, 0.1)
     a["intensidade"] = 0.4
+
+
+def iniciar_treino_diario(a, hoje):
+    """Inicia a sessão única do dia do aluno."""
+    a["treinando"] = True
+    a["ultimo_dia_treino"] = hoje
+    a["contador_treinos"] += 1
+    a["treino_id"] = a["numero"] * 1000 + a["contador_treinos"]
+    a["exercicios_restantes"] = random.randint(*EXERCICIOS_POR_TREINO)
+    a["descanso_restante"] = 0
     a["bpm"] = a["fc_repouso"] + random.uniform(0, 10)
     a["spo2"] = random.uniform(97, 99)
     a["temp"] = random.uniform(36.2, 36.8)
-    print(f"  [TREINO] {a['aluno_id']} começou {a['atividade']} em {a['unidade']}")
+    iniciar_proximo_exercicio(a)
+    print(f"  [TREINO] {a['aluno_id']} começou {a['atividade']} em {a['unidade']} "
+          f"({a['exercicios_restantes']} exercícios)")
 
 
-def atualizar_aluno(a):
+def atualizar_aluno(a, agora):
     """Avança o estado do aluno em 1 ciclo. Devolve o payload ou None se está fora."""
-    # Aluno fora da academia: não envia nada (não aparece em "alunos na rede agora")
+    aberta = academia_aberta(agora)
+    hoje = agora.date()
+
+    # Se fechou a academia às 20h, encerra qualquer treino em andamento
+    if not aberta:
+        if a["treinando"]:
+            a["treinando"] = False
+            a["anomalia_restante"] = 0
+            print(f"  [TREINO] {a['aluno_id']} encerrou (academia fechou)")
+        return None
+
+    # Aluno fora da academia: só entra se for dia de treino dele e ainda não treinou hoje
     if not a["treinando"]:
-        if random.random() < PROB_INICIAR_TREINO:
-            iniciar_treino(a)
+        pode_treinar = (agora.weekday() in a["dias_treino"]) and (a["ultimo_dia_treino"] != hoje)
+        if pode_treinar and random.random() < PROB_INICIAR_TREINO:
+            iniciar_treino_diario(a, hoje)
         else:
             return None
 
-    # 1) Fase do treino: aquece, mantém, desacelera
-    progresso = 1 - a["ciclos_restantes"] / a["duracao_total"]
-    if progresso < 0.10:
-        fator = 0.5
-    elif progresso > 0.90:
-        fator = 0.4
+    # 1) Fase do treino: descanso entre exercícios OU executando exercício
+    em_descanso = a["descanso_restante"] > 0
+    if em_descanso:
+        fator = 0.25  # sinais vitais desaceleram levemente na pausa
     else:
-        # Intensidade varia aos poucos em torno da base da atividade
-        a["intensidade"] += random.uniform(-0.03, 0.03)
-        a["intensidade"] = max(a["intensidade_base"] - 0.15,
-                               min(a["intensidade_base"] + 0.15, a["intensidade"]))
-        fator = a["intensidade"]
+        progresso = 1 - a["ciclos_restantes"] / a["duracao_total"]
+        if progresso < 0.10:
+            fator = 0.5
+        elif progresso > 0.90:
+            fator = 0.4
+        else:
+            a["intensidade"] += random.uniform(-0.03, 0.03)
+            a["intensidade"] = max(a["intensidade_base"] - 0.15,
+                                   min(a["intensidade_base"] + 0.15, a["intensidade"]))
+            fator = a["intensidade"]
 
-    # 2) Sinais vitais caminham em direção ao alvo (sem saltos)
+    # 2) Sinais vitais caminham em direção ao alvo
     bpm_alvo = a["fc_repouso"] + (a["fc_max"] - a["fc_repouso"]) * fator
     a["bpm"] += (bpm_alvo - a["bpm"]) * 0.15 + random.uniform(-2, 2)
-    a["bpm"] = max(50.0, min(175.0, a["bpm"]))  # faixa normal; picos vêm da anomalia
+    a["bpm"] = max(50.0, min(175.0, a["bpm"]))
 
     temp_alvo = 36.6 + 1.0 * fator
     a["temp"] += (temp_alvo - a["temp"]) * 0.03 + random.uniform(-0.03, 0.03)
@@ -218,7 +263,7 @@ def atualizar_aluno(a):
     a["spo2"] += (spo2_alvo - a["spo2"]) * 0.2 + random.uniform(-0.3, 0.3)
     a["spo2"] = max(94.0, min(100.0, a["spo2"]))
 
-    # 3) Anomalia (pico temporário, o estado real do aluno não muda)
+    # 3) Anomalia temporária
     bpm_pub, temp_pub, spo2_pub = a["bpm"], a["temp"], a["spo2"]
     if a["anomalia_restante"] == 0 and random.random() < PROB_ANOMALIA_ALUNO:
         a["anomalia_tipo"] = random.choice(["temperatura", "bpm", "spo2"])
@@ -240,7 +285,7 @@ def atualizar_aluno(a):
         a["offline_restante"] = random.randint(DURACAO_OFFLINE[0] // 2, DURACAO_OFFLINE[1] // 2)
         print(f"  [FALHA] Anel offline: {a['aluno_id']}")
 
-    # 5) Monta o payload (sem leituras quando offline)
+    # 5) Monta o payload
     online = a["offline_restante"] == 0
     payload = {
         "unidade": a["unidade"],
@@ -249,21 +294,31 @@ def atualizar_aluno(a):
         "sensor_status": "online" if online else "offline",
         "treino_id": a["treino_id"],
         "atividade": a["atividade"],
-        "timestamp": timestamp_atual(),
+        "timestamp": timestamp_atual(agora),
     }
     if online:
         payload["bpm"] = int(round(bpm_pub))
         payload["spo2"] = int(round(spo2_pub))
         payload["temperatura_c"] = round(temp_pub, 2)
 
-    # 6) Fim do treino
-    a["ciclos_restantes"] -= 1
-    if a["ciclos_restantes"] <= 0:
-        a["treinando"] = False
-        a["anomalia_restante"] = 0
-        print(f"  [TREINO] {a['aluno_id']} terminou o treino em {a['unidade']}")
+    # 6) Avança descanso ou troca de exercício / fim do treino do dia
+    if em_descanso:
+        a["descanso_restante"] -= 1
+        if a["descanso_restante"] == 0:
+            iniciar_proximo_exercicio(a)
+            print(f"  [TROCA] {a['aluno_id']} foi para {a['atividade']}")
+    else:
+        a["ciclos_restantes"] -= 1
+        if a["ciclos_restantes"] <= 0:
+            a["exercicios_restantes"] -= 1
+            if a["exercicios_restantes"] > 0:
+                a["descanso_restante"] = random.randint(*DESCANSO_CICLOS)
+            else:
+                a["treinando"] = False
+                a["anomalia_restante"] = 0
+                print(f"  [TREINO] {a['aluno_id']} terminou o treino do dia em {a['unidade']}")
 
-    return payload
+    return payload  
 
 
 # =====================================================================
@@ -298,12 +353,13 @@ def main():
         while True:
             ciclo += 1
             inicio = time.time()
-            print(f"\n--- Ciclo {ciclo} ---")
+            agora = datetime.now(FUSO_BR)
+            print(f"\n--- Ciclo {ciclo} ({agora.strftime('%H:%M:%S')}) ---")
 
             # Equipamentos
             msgs_equip = em_uso = offline = 0
             for eq in equipamentos:
-                payload = atualizar_equipamento(eq)
+                payload = atualizar_equipamento(eq, agora)
                 topico = f"{TOPICO_BASE}/{eq['unidade']}/equipamentos/{eq['equipamento_id']}/presenca"
                 publicar(client, topico, payload)
                 msgs_equip += 1
@@ -313,7 +369,7 @@ def main():
             # Alunos
             msgs_alunos = 0
             for a in alunos:
-                payload = atualizar_aluno(a)
+                payload = atualizar_aluno(a, agora)
                 if payload is not None:
                     topico = f"{TOPICO_BASE}/{a['unidade']}/alunos/{a['aluno_id']}/anel"
                     publicar(client, topico, payload)
@@ -322,7 +378,7 @@ def main():
             print(f"[Ciclo {ciclo}] Equipamentos: {msgs_equip} msgs ({em_uso} em uso, {offline} offline) | "
                   f"Alunos: {msgs_alunos} msgs (treinando agora)")
 
-            # Espera só o que falta para completar o intervalo
+            # Espera só o que falta para completar os 30 segundos
             time.sleep(max(0, INTERVALO_CICLO - (time.time() - inicio)))
 
     except KeyboardInterrupt:
