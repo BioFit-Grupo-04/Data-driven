@@ -17,6 +17,7 @@ PASTA_SAIDA = "historico_2meses"  # pasta onde os arquivos serão gerados
 # True  = gera apenas das 08h às 20h (~415 MB/semana)
 APENAS_HORARIO_ABERTO = True
 
+
 # =====================================================================
 # PARÂMETROS DA SIMULAÇÃO (mesmo modelo do tempo real)
 # =====================================================================
