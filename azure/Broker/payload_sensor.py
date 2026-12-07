@@ -13,33 +13,33 @@ def timestamp_atual(agora):
 # =====================================================================
 # CONFIGURAÇÃO DO BROKER (mantida do código original)
 # =====================================================================
-BROKER_IP = "3.85.18.175"
+BROKER_IP = "98.91.25.180"
 PORTA = 1883
 TOPICO_BASE = "academia"
 
 # =====================================================================
 # CONFIGURAÇÃO DA SIMULAÇÃO (ajuste aqui o volume e as probabilidades)
 # =====================================================================
-INTERVALO_CICLO = 30          # segundos entre cada ciclo de publicação
+INTERVALO_CICLO = 30              # 30 segundos entre cada ciclo de publicação
 
 # =====================================================================
 # PARÂMETROS DE SIMULAÇÃO (ATENÇÃO: não mexer)
 # =====================================================================
-HORA_ABERTURA = 8
-HORA_FECHAMENTO = 20
+HORA_ABERTURA = 12                 # 8h de abertura
+HORA_FECHAMENTO = 16              # 20h de fechamento
 
-DIAS_SEMANA_POR_ALUNO = (2, 5)    # cada aluno treina de 2 a 5 dias fixos na semana
+DIAS_SEMANA_POR_ALUNO = (2, 4)    # cada aluno treina de 2 a 5 dias fixos na semana
 EXERCICIOS_POR_TREINO = (3, 5)    # 1 treino diário tem de 3 a 5 exercícios
-DURACAO_EXERCICIO = (10, 20)      # 10 a 20 ciclos x 30s = 5 a 10 min por exercício
+DURACAO_EXERCICIO = (7, 10)      # 10 a 20 ciclos x 30s = 5 a 10 min por exercício
 DESCANSO_CICLOS = (1, 3)          # 1 a 3 ciclos (30s a 1m30s) entre um exercício e outro
 
 # Popularidade de cada unidade (0 a 1): define lotação e uso de equipamentos
 UNIDADES = {
     "pinheiros": 0.90,
-    "moema": 0.80,
+    # "moema": 0.80,
     "centro": 0.70,
     "paulista": 0.60,
-    "campinas": 0.20,
+    # "campinas": 0.20,
     "santo_andre": 0.15,
     "guarulhos": 0.10,
 }
@@ -64,18 +64,18 @@ ATIVIDADES = {
     "esteira": 0.80,
 }
 
-ALUNOS_MAX_POR_UNIDADE = 45      # alunos cadastrados na unidade mais popular
-# DURACAO_TREINO = (10, 30)      # em ciclos (com 3 s => 5 a 15 min)
-PROB_INICIAR_TREINO = 0.35       # chance por ciclo de um aluno começar a treinar
-DURACAO_USO_EQUIP = (2, 4)      # ciclos que um equipamento fica em uso
+ALUNOS_MAX_POR_UNIDADE = 30      # 45 alunos cadastrados na unidade mais popular
+# DURACAO_TREINO = (10, 30)      # 10 a 30 ciclos (com 3 s => 5 a 15 min)
+PROB_INICIAR_TREINO = 0.035       # 35% de chance por ciclo de um aluno começar a treinar
+DURACAO_USO_EQUIP = (2, 4)       # 2 a 4 ciclos (1 a 2 minutos) que um equipamento fica em uso
 PROB_INICIO_USO = 0.50           # multiplicada pela popularidade do equipamento
 
 # Anomalias (tudo em probabilidade por ciclo)
-PROB_ANOMALIA_ALUNO = 0.05       # pico de temperatura, BPM ou SpO2 baixo
-DURACAO_ANOMALIA = (1, 2)        # ciclos que o pico dura
-PROB_SENSOR_OFFLINE = 0.01      # queda do sensor de presença
-PROB_ANEL_OFFLINE = 0.01        # queda do anel
-DURACAO_OFFLINE = (2, 5)       # ciclos offline (anel usa a metade)
+PROB_ANOMALIA_ALUNO = 0.05       # 5% de chance de um aluno ter uma anomalia (pico de temperatura, BPM ou SpO2 baixo)
+DURACAO_ANOMALIA = (1, 2)        # 1 a 2 ciclos que o pico dura
+PROB_SENSOR_OFFLINE = 0.01       # 1% de chance de queda do sensor de presença
+PROB_ANEL_OFFLINE = 0.01         # 1% de chance de queda do anel
+DURACAO_OFFLINE = (2, 5)         # 2 a 5 ciclos offline (anel usa a metade)
 
 
 # =====================================================================
