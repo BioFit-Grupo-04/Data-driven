@@ -13,7 +13,7 @@ def timestamp_atual(agora):
 # =====================================================================
 # CONFIGURAÇÃO DO BROKER (mantida do código original)
 # =====================================================================
-BROKER_IP = "54.146.232.205"
+BROKER_IP = "3.90.250.122"
 PORTA = 1883
 TOPICO_BASE = "academia"
 
