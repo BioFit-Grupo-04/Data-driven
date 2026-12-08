@@ -9,9 +9,9 @@ FUSO_BR = timezone(timedelta(hours=-3))
 # =====================================================================
 # CONFIGURAÇÃO DO HISTÓRICO
 # =====================================================================
-DIAS_HISTORICO = 60               # 90 dias de histórico a ser gerado
+DIAS_HISTORICO = 90               # 90 dias de histórico a ser gerado
 INTERVALO_CICLO = 30              # 30 segundos entre cada ciclo
-PASTA_SAIDA = "historico_2meses"  # pasta onde os arquivos serão gerados
+PASTA_SAIDA = "historico_3meses02"  # pasta onde os arquivos serão gerados
 
 # False = gera 24h/dia (equipamentos livres de madrugada, ~820 MB/semana)
 # True  = gera apenas das 08h às 20h (~415 MB/semana)
@@ -21,7 +21,7 @@ APENAS_HORARIO_ABERTO = True
 # =====================================================================
 # PARÂMETROS DA SIMULAÇÃO (mesmo modelo do tempo real)
 # =====================================================================
-HORA_ABERTURA = 6                # 8h de abertura
+HORA_ABERTURA = 8                # 8h de abertura
 HORA_FECHAMENTO = 22              # 20h de fechamento
 
 DIAS_SEMANA_POR_ALUNO = (2, 4)    # 2 a 5 dias fixos na semana
@@ -57,10 +57,10 @@ ATIVIDADES = {
     "esteira": 0.80,
 }
 
-ALUNOS_MAX_POR_UNIDADE = 15       # 45 alunos por unidade (simulação de 6 unidades = 270 alunos)
+ALUNOS_MAX_POR_UNIDADE = 18       # 45 alunos por unidade (simulação de 6 unidades = 270 alunos)
 PROB_INICIAR_TREINO = 0.055      # 0,0025 (2,5%) de chance de um aluno iniciar um treino por ciclo, espalha os treinos entre 08h e 20h (1.440 ciclos/dia)
 DURACAO_USO_EQUIP = (2, 3)        # 2 a 4 ciclos (1 a 2 minutos) de uso do equipamento
-PROB_INICIO_USO = 0.50
+PROB_INICIO_USO = 0.50            # 50% de chance de iniciar o uso do equipamento por ciclo, multiplicado pela popularidade do equipamento
 
 PROB_ANOMALIA_ALUNO = 0.018        # 5% de chance de gerar anomalia (bpm, spo2 ou temperatura) por treino
 DURACAO_ANOMALIA = (1, 2)         # 1 a 2 ciclos (30s a 1m) de duração da anomalia

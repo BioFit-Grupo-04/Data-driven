@@ -13,7 +13,7 @@ def timestamp_atual(agora):
 # =====================================================================
 # CONFIGURAÇÃO DO BROKER (mantida do código original)
 # =====================================================================
-BROKER_IP = "98.91.25.180"
+BROKER_IP = "54.146.232.205"
 PORTA = 1883
 TOPICO_BASE = "academia"
 
@@ -25,13 +25,32 @@ INTERVALO_CICLO = 30              # 30 segundos entre cada ciclo de publicação
 # =====================================================================
 # PARÂMETROS DE SIMULAÇÃO (ATENÇÃO: não mexer)
 # =====================================================================
-HORA_ABERTURA = 12                 # 8h de abertura
-HORA_FECHAMENTO = 16              # 20h de fechamento
+HORA_ABERTURA = 6                 # 8h de abertura
+HORA_FECHAMENTO = 23              # 20h de fechamento
 
-DIAS_SEMANA_POR_ALUNO = (2, 4)    # cada aluno treina de 2 a 5 dias fixos na semana
+DIAS_SEMANA_POR_ALUNO = (4, 6)    # cada aluno treina de 2 a 5 dias fixos na semana
 EXERCICIOS_POR_TREINO = (3, 5)    # 1 treino diário tem de 3 a 5 exercícios
 DURACAO_EXERCICIO = (7, 10)      # 10 a 20 ciclos x 30s = 5 a 10 min por exercício
 DESCANSO_CICLOS = (1, 3)          # 1 a 3 ciclos (30s a 1m30s) entre um exercício e outro
+FATOR_HORA = {
+    6: 0.4,
+    7: 1.5,
+    8: 1.9,
+    9: 1.3,
+    10: 0.8,
+    11: 0.9,
+    12: 1.5,
+    13: 1.4,
+    14: 2.5,
+    15: 1.5,
+    16: 0.8,
+    17: 1.4,
+    18: 1.9,
+    19: 2.2,
+    20: 1.8,
+    21: 1.0,
+    22: 0.4
+}
 
 # Popularidade de cada unidade (0 a 1): define lotação e uso de equipamentos
 UNIDADES = {
@@ -64,15 +83,15 @@ ATIVIDADES = {
     "esteira": 0.80,
 }
 
-ALUNOS_MAX_POR_UNIDADE = 30      # 45 alunos cadastrados na unidade mais popular
+ALUNOS_MAX_POR_UNIDADE = 50      # 45 alunos cadastrados na unidade mais popular
 # DURACAO_TREINO = (10, 30)      # 10 a 30 ciclos (com 3 s => 5 a 15 min)
-PROB_INICIAR_TREINO = 0.035       # 35% de chance por ciclo de um aluno começar a treinar
-DURACAO_USO_EQUIP = (2, 4)       # 2 a 4 ciclos (1 a 2 minutos) que um equipamento fica em uso
-PROB_INICIO_USO = 0.50           # multiplicada pela popularidade do equipamento
+PROB_INICIAR_TREINO = 0.10       # 35% de chance por ciclo de um aluno começar a treinar
+DURACAO_USO_EQUIP = (4, 7)       # 2 a 4 ciclos (1 a 2 minutos) que um equipamento fica em uso
+PROB_INICIO_USO = 0.85           # multiplicada pela popularidade do equipamento
 
 # Anomalias (tudo em probabilidade por ciclo)
-PROB_ANOMALIA_ALUNO = 0.05       # 5% de chance de um aluno ter uma anomalia (pico de temperatura, BPM ou SpO2 baixo)
-DURACAO_ANOMALIA = (1, 2)        # 1 a 2 ciclos que o pico dura
+PROB_ANOMALIA_ALUNO = 0.12       # 5% de chance de um aluno ter uma anomalia (pico de temperatura, BPM ou SpO2 baixo)
+DURACAO_ANOMALIA = (3, 5)        # 1 a 2 ciclos que o pico dura
 PROB_SENSOR_OFFLINE = 0.01       # 1% de chance de queda do sensor de presença
 PROB_ANEL_OFFLINE = 0.01         # 1% de chance de queda do anel
 DURACAO_OFFLINE = (2, 5)         # 2 a 5 ciclos offline (anel usa a metade)
@@ -108,6 +127,7 @@ def academia_aberta(agora):
 def atualizar_equipamento(eq, agora):
     """Avança o estado de um equipamento em 1 ciclo e devolve o payload."""
     aberta = academia_aberta(agora)
+    fator_hora = FATOR_HORA.get(agora.hour, 0.3)
 
     # 1) Estado de uso (se fechou a academia, libera o equipamento)
     if not aberta:
@@ -117,7 +137,7 @@ def atualizar_equipamento(eq, agora):
         eq["ciclos_restantes"] -= 1
         if eq["ciclos_restantes"] <= 0:
             eq["em_uso"] = False
-    elif random.random() < PROB_INICIO_USO * eq["popularidade"]:
+    elif random.random() < PROB_INICIO_USO * eq["popularidade"] * fator_hora:
         eq["em_uso"] = True
         eq["ciclos_restantes"] = random.randint(*DURACAO_USO_EQUIP)
 
@@ -228,8 +248,9 @@ def atualizar_aluno(a, agora):
 
     # Aluno fora da academia: só entra se for dia de treino dele e ainda não treinou hoje
     if not a["treinando"]:
+        fator_hora = FATOR_HORA.get(agora.hour, 0.3)
         pode_treinar = (agora.weekday() in a["dias_treino"]) and (a["ultimo_dia_treino"] != hoje)
-        if pode_treinar and random.random() < PROB_INICIAR_TREINO:
+        if pode_treinar and random.random() < PROB_INICIAR_TREINO * fator_hora:
             iniciar_treino_diario(a, hoje)
         else:
             return None
@@ -266,7 +287,11 @@ def atualizar_aluno(a, agora):
     # 3) Anomalia temporária
     bpm_pub, temp_pub, spo2_pub = a["bpm"], a["temp"], a["spo2"]
     if a["anomalia_restante"] == 0 and random.random() < PROB_ANOMALIA_ALUNO:
-        a["anomalia_tipo"] = random.choice(["temperatura", "bpm", "spo2"])
+        a["anomalia_tipo"] = random.choices(
+            ["bpm", "temperatura", "spo2"],
+            weights=[0.55, 0.30, 0.15],
+            k=1
+        )[0]
         a["anomalia_restante"] = random.randint(*DURACAO_ANOMALIA)
         print(f"  [ANOMALIA] {a['aluno_id']} ({a['unidade']}): {a['anomalia_tipo']}")
     if a["anomalia_restante"] > 0:
